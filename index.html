@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OREF 001 — Oregon Residential Sale Agreement</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --surface2: #f2f0eb;
+    --border: #d4cfc4;
+    --border-dark: #a09b90;
+    --text: #1a1916;
+    --text-muted: #6b6760;
+    --text-hint: #9b9690;
+    --accent: #1d4e3a;
+    --accent-light: #e8f2ee;
+    --accent-mid: #2d7a5a;
+    --danger: #8b2020;
+    --danger-light: #fdf0f0;
+    --warn: #7a5c10;
+    --warn-light: #fdf7e8;
+    --radius: 8px;
+    --radius-lg: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-lg: 0 4px 16px rgba(0,0,0,0.1), 0 2px 6px rgba(0,0,0,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Georgia', serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .app-header {
+    background: var(--accent);
+    color: white;
+    padding: 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .header-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .header-title {
+    font-family: 'Georgia', serif;
+    font-size: 16px;
+    font-weight: normal;
+    letter-spacing: 0.01em;
+    color: #d4e8df;
+  }
+  .header-title strong { color: white; font-weight: bold; display: block; font-size: 17px; }
+  .progress-bar-wrap { flex: 1; max-width: 280px; }
+  .progress-label { font-size: 11px; color: #9ecfbb; margin-bottom: 4px; font-family: 'Courier New', monospace; letter-spacing: 0.05em; }
+  .progress-track { height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; }
+  .progress-fill { height: 4px; background: #5dcba5; border-radius: 2px; transition: width 0.4s ease; }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 32px 24px 80px; }
+
+  .step-nav {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .step-pill {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .step-pill:hover { border-color: var(--accent-mid); color: var(--accent); }
+  .step-pill.active { background: var(--accent); border-color: var(--accent); color: white; }
+  .step-pill.done { background: var(--accent-light); border-color: var(--accent-mid); color: var(--accent); }
+
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px 32px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .card-heading {
+    font-family: 'Georgia', serif;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-heading .section-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: white;
+    font-size: 11px;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    flex-shrink: 0;
+  }
+
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px; }
+  .field-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .field-row.full { grid-template-columns: 1fr; }
+  .field-row.price-grid { grid-template-columns: 1fr 1fr 1fr; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  label {
+    font-size: 12px;
+    font-family: 'Courier New', monospace;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+  label .req { color: var(--danger); margin-left: 2px; }
+  input[type="text"], input[type="date"], input[type="time"], input[type="number"], textarea, select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'Georgia', serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent-mid); box-shadow: 0 0 0 3px rgba(29,78,58,0.08); }
+  input.error { border-color: var(--danger); background: var(--danger-light); }
+  textarea { resize: vertical; min-height: 72px; }
+
+  .radio-group, .checkbox-group { display: flex; flex-direction: column; gap: 6px; }
+  .radio-option, .check-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--surface);
+  }
+  .radio-option:hover, .check-option:hover { border-color: var(--accent-mid); background: var(--accent-light); }
+  .radio-option.selected, .check-option.selected { border-color: var(--accent); background: var(--accent-light); }
+  .radio-option input, .check-option input { margin-top: 2px; accent-color: var(--accent); flex-shrink: 0; }
+  .radio-option .opt-label, .check-option .opt-label { font-size: 13px; line-height: 1.4; color: var(--text); }
+  .radio-option .opt-sub, .check-option .opt-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; font-family: 'Courier New', monospace; }
+
+  .inline-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .inline-label { font-size: 13px; color: var(--text-muted); }
+
+  .price-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface2);
+    margin-bottom: 8px;
+  }
+  .price-row .price-key {
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--accent);
+    width: 18px;
+    flex-shrink: 0;
+  }
+  .price-row .price-desc { font-size: 12px; color: var(--text-muted); flex: 1; }
+  .price-row input { max-width: 160px; margin: 0; }
+  .price-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--accent-light);
+    font-size: 13px;
+    color: var(--accent);
+    font-family: 'Courier New', monospace;
+  }
+  .price-total .total-val { font-weight: bold; font-size: 15px; }
+
+  .notice {
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 12px 0;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .notice.info { background: var(--accent-light); border: 1px solid var(--accent-mid); color: var(--accent); }
+  .notice.warn { background: var(--warn-light); border: 1px solid #c9941a; color: var(--warn); }
+  .notice-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+
+  .section-divider {
+    font-size: 11px;
+    font-family: 'Courier New', monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-hint);
+    margin: 20px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .addenda-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .addenda-table th {
+    text-align: left;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 8px 10px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+  .addenda-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .addenda-table tr:last-child td { border-bottom: none; }
+  .addenda-table tr:hover td { background: var(--surface2); }
+  .addenda-table input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
+
+  .nav-buttons {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 24px;
+    gap: 12px;
+  }
+  .btn {
+    padding: 11px 24px;
+    border-radius: var(--radius);
+    font-family: 'Georgia', serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+    letter-spacing: 0.01em;
+  }
+  .btn-secondary { background: var(--surface); border-color: var(--border); color: var(--text-muted); }
+  .btn-secondary:hover { border-color: var(--border-dark); color: var(--text); }
+  .btn-primary { background: var(--accent); color: white; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-mid); }
+  .btn-large { padding: 13px 32px; font-size: 15px; }
+  .btn-download { background: #1d3a6e; border-color: #1d3a6e; color: white; }
+  .btn-download:hover { background: #2a4f99; }
+
+  .error-list {
+    background: var(--danger-light);
+    border: 1px solid #d4a0a0;
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: var(--danger);
+    display: none;
+  }
+  .error-list ul { padding-left: 18px; margin-top: 6px; }
+  .error-list li { margin-bottom: 3px; }
+
+  /* Review screen */
+  .review-section { margin-bottom: 24px; }
+  .review-heading {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding: 8px 0;
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 14px;
+    font-weight: bold;
+  }
+  .review-grid { display: grid; grid-template-columns: 200px 1fr; gap: 2px; }
+  .rv-label { font-family: 'Courier New', monospace; font-size: 12px; color: var(--text-muted); padding: 6px 10px 6px 0; }
+  .rv-value { font-size: 13px; color: var(--text); padding: 6px 0; border-bottom: 1px solid var(--bg); }
+  .rv-value.empty { color: var(--text-hint); font-style: italic; }
+  .rv-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-family: 'Courier New', monospace;
+    background: var(--accent-light);
+    color: var(--accent);
+    border: 1px solid var(--accent-mid);
+  }
+  .rv-badge.yellow { background: var(--warn-light); color: var(--warn); border-color: #c9941a; }
+
+  .big-price-summary {
+    background: linear-gradient(135deg, #1a3d2e 0%, #0f2a1e 100%);
+    border-radius: var(--radius-lg);
+    padding: 24px 28px;
+    color: white;
+    margin: 20px 0;
+  }
+  .bps-title { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #9ecfbb; margin-bottom: 16px; font-family: 'Courier New', monospace; }
+  .bps-rows { display: grid; grid-template-columns: 1fr auto; gap: 4px 20px; }
+  .bps-key { font-size: 13px; color: #c4ddd5; }
+  .bps-val { font-size: 13px; color: white; text-align: right; font-family: 'Courier New', monospace; }
+  .bps-total-row { border-top: 1px solid rgba(255,255,255,0.2); margin-top: 8px; padding-top: 8px; }
+  .bps-total-key { font-size: 15px; color: white; font-weight: bold; }
+  .bps-total-val { font-size: 18px; color: #5dcba5; font-weight: bold; text-align: right; font-family: 'Courier New', monospace; }
+
+  .step-view { display: none; }
+  .step-view.active { display: block; }
+
+  @media (max-width: 640px) {
+    .field-row, .field-row.three, .field-row.price-grid { grid-template-columns: 1fr; }
+    .container { padding: 20px 16px 60px; }
+    .form-card { padding: 20px 18px; }
+    .review-grid { grid-template-columns: 1fr; }
+    .rv-label { padding-bottom: 0; }
+    .rv-value { padding-bottom: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="header-title">
+      <strong>OREF 001 — Oregon Residential Sale Agreement</strong>
+      Buyer's Agent Offer Preparation · January 2026 Edition
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-label" id="progress-label">Step 1 of 9</div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:11%"></div></div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <nav class="step-nav" id="step-nav">
+    <button type="button" class="step-pill active" data-step="0">1 · Agency</button>
+    <button type="button" class="step-pill" data-step="1">2 · Parties &amp; Property</button>
+    <button type="button" class="step-pill" data-step="2">3 · Price &amp; Funds</button>
+    <button type="button" class="step-pill" data-step="3">4 · Financing</button>
+    <button type="button" class="step-pill" data-step="4">5 · Due Diligence</button>
+    <button type="button" class="step-pill" data-step="5">6 · Property Info</button>
+    <button type="button" class="step-pill" data-step="6">7 · Escrow &amp; Closing</button>
+    <button type="button" class="step-pill" data-step="7">8 · Addenda</button>
+    <button type="button" class="step-pill" data-step="8">9 · Review &amp; Export</button>
+  </nav>
+
+  <div id="error-banner" class="error-list">
+    <strong>Please complete the required fields before continuing:</strong>
+    <ul id="error-items"></ul>
+  </div>
+
+  <!-- STEP 0: AGENCY -->
+  <div class="step-view active" id="step-0">
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">A</span>Buyer's Agent Information</div>
+      <div class="field-row">
+        <div class="field"><label>Buyer's Agent 1 Full Name <span class="req">*</span></label><input type="text" id="ba1_name" placeholder="Jane Smith"></div>
+        <div class="field"><label>Oregon License # <span class="req">*</span></label><input type="text" id="ba1_license" placeholder="200412345"></div>
+      </div>
+      <div class="field-row full">
+        <div class="field"><label>Agency Relationship <span class="req">*</span></label>
+          <div class="radio-group" id="ba1_agency">
+            <label class="radio-option"><input type="radio" name="ba1_agency" value="Buyer exclusively (Buyer Agency)"> <span class="opt-label">Buyer exclusively <span class="opt-sub">Buyer Agency</span></span></label>
+            <label class="radio-option"><input type="radio" name="ba1_agency" value="Both Buyer and Seller (Disclosed Limited Agency)"> <span class="opt-label">Both Buyer and Seller <span class="opt-sub">Disclosed Limited Agency</span></span></label>
+          </div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Real Estate Firm Name <span class="req">*</span></label><input type="text" id="ba1_firm" placeholder="Oregon Realty Group, LLC"></div>
+        <div class="field"><label>Firm License #</label><input type="text" id="ba1_firm_lic" placeholder="200100001"></div>
+      </div>
+      <div class="field-row full">
+        <div class="field"><label>Office Address</label><input type="text" id="ba1_address" placeholder="123 Main St, Portland, OR 97201"></div>
+      </div>
+      <div class="field-row three">
+        <div class="field"><label>Phone 1</label><input type="text" id="ba1_phone1" placeholder="(503) 555-0100"></div>
+        <div class="field"><label>Phone 2</label><input type="text" id="ba1_phone2" placeholder="(optional)"></div>
+        <div class="field"><label>Email</label><input type="text" id="ba1_email" placeholder="jane@orealty.com"></div>
+      </div>
+
+      <div class="section-divider">Buyer's Agent 2 (if co-selling)</div>
+      <div class="field-row">
+        <div class="field"><label>Agent 2 Name</label><input type="text" id="ba2_name" placeholder="Leave blank if not applicable"></div>
+        <div class="field"><label>Oregon License #</label><input type="text" id="ba2_license"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Firm Name</label><input type="text" id="ba2_firm"></div>
+        <div class="field"><label>Email</label><input type="text" id="ba2_email"></div>
+      </div>
+
+      <div class="section-divider">Listing Agent Information (Seller's Agent 1)</div>
+      <div class="field-row">
+        <div class="field"><label>Seller's Agent Name</label><input type="text" id="sa1_name" placeholder="Bob Jones"></div>
+        <div class="field"><label>Oregon License #</label><input type="text" id="sa1_license"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Real Estate Firm</label><input type="text" id="sa1_firm"></div>
+        <div class="field"><label>Firm License #</label><input type="text" id="sa1_firm_lic"></div>
+      </div>
+      <div class="field-row three">
+        <div class="field"><label>Phone 1</label><input type="text" id="sa1_phone1"></div>
+        <div class="field"><label>Phone 2</label><input type="text" id="sa1_phone2"></div>
+        <div class="field"><label>Email</label><input type="text" id="sa1_email"></div>
+      </div>
+    </div>
+    <div class="nav-buttons">
+      <span></span>
+      <button type="button" class="btn btn-primary" onclick="nextStep()">Next: Parties &amp; Property →</button>
+    </div>
+  </div>
+
+  <!-- STEP 1: PARTIES & PROPERTY -->
+  <div class="step-view" id="step-1">
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">1</span>Parties</div>
+      <div class="field-row full">
+        <div class="field"><label>Buyer Full Legal Name(s) <span class="req">*</span></label><input type="text" id="buyer_names" placeholder="e.g. John A. Smith and Mary B. Smith"></div>
+      </div>
+      <div class="field-row full">
+        <div class="field"><label>Seller Full Legal Name(s) <span class="req">*</span></label><input type="text" id="seller_names" placeholder="e.g. Robert C. Johnson"></div>
+      </div>
+    </div>
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">1</span>Property Description</div>
+      <div class="field-row">
+        <div class="field"><label>County <span class="req">*</span></label><input type="text" id="prop_county" placeholder="Multnomah"></div>
+        <div class="field"><label>Tax Identification Number(s)</label><input type="text" id="prop_tax_id" placeholder="R123456"></div>
+      </div>
+      <div class="field-row full">
+        <div class="field"><label>Street Address <span class="req">*</span></label><input type="text" id="prop_address" placeholder="4521 NW Everett St, Portland, OR 97210"></div>
+      </div>
+      <div class="field-row full">
+        <div class="field"><label>Other Identifying Info (lot/block, etc.)</label><input type="text" id="prop_other" placeholder="Lot 7, Block 3, Laurelhurst Addition"></div>
+      </div>
+    </div>
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">2</span>Attached Items &amp; Personal Property</div>
+      <div class="field-row full">
+        <div class="field"><label>Items EXCLUDED from sale (fixtures, etc.)</label><textarea id="items_excluded" placeholder="e.g. Dining room chandelier, master bedroom wall-mounted TV bracket"></textarea></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Mounting Brackets</label>
+          <select id="brackets">
+            <option value="will remain">Will remain with Property</option>
+            <option value="will NOT remain">Will NOT remain with Property</option>
+          </select>
+        </div>
+        <div class="field"><label>Bathroom Mirrors</label>
+          <select id="mirrors">
+            <option value="will remain">Will remain with Property</option>
+            <option value="will NOT remain">Will NOT remain with Property</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row full">
+        <div class="field"><label>Personal Property Included (AS-IS)</label><textarea id="personal_property" placeholder="e.g. Refrigerator in kitchen, washer and dryer in laundry room"></textarea></div>
+      </div>
+    </div>
+    <div class="nav-buttons">
+      <button type="button" class="btn btn-secondary" onclick="prevStep()">← Back</button>
+      <button type="button" class="btn btn-primary" onclick="nextStep()">Next: Price &amp; Funds →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: PRICE & FUNDS -->
+  <div class="step-view" id="step-2">
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">1</span>Purchase Price &amp; Terms</div>
+      <div class="notice info"><span class="notice-icon">ℹ</span> Lines B + C + D + E must equal Line A (Purchase Price). Enter amounts without $ signs.</div>
+
+      <div class="price-row">
+        <div class="price-key">A</div>
+        <div class="price-desc">Total Purchase Price <span style="color:var(--danger)">*</span></div>
+        <input type="number" id="price_a" placeholder="650000" min="0" oninput="recalcPrice()">
+      </div>
+      <div class="price-row">
+        <div class="price-key">B</div>
+        <div class="price-desc">Earnest Money Deposit <span style="color:var(--danger)">*</span></div>
+        <input type="number" id="price_b" placeholder="10000" min="0" oninput="recalcPrice()">
+      </div>
+      <div class="price-row">
+        <div class="price-key">C</div>
+        <div class="price-desc">Additional Deposit (if applicable)</div>
+        <input type="number" id="price_c" placeholder="0" min="0" value="0" oninput="recalcPrice()">
+      </div>
+      <div class="price-row">
+        <div class="price-key">D</div>
+        <div class="price-desc">Balance of Down Payment (at/before Closing)</div>
+        <input type="number" id="price_d" placeholder="120000" min="0" value="0" oninput="recalcPrice()">
+      </div>
+      <div class="price-row">
+        <div class="price-key">E</div>
+        <div class="price-desc">Balance of Purchase Price (financed, at Closing)</div>
+        <input type="number" id="price_e" placeholder="520000" min="0" value="0" oninput="recalcPrice()">
+      </div>
+      <div class="price-total" id="price-check">
+        <span>B + C + D + E =</span><span class="total-val" id="price-sum">$0</span>
+      </div>
+      <div id="price-warning" class="notice warn" style="display:none"><span class="notice-icon">⚠</span> <span id="price-warn-text"></span></div>
+    </div>
+
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">3</span>Financing Type</div>
+      <div class="radio-group" id="financing_type">
+        <label class="radio-option"><input type="radio" name="financing_type" value="All-Cash"> <span class="opt-label">All-Cash Transaction <span class="opt-sub">Buyer uses own funds for full purchase price — complete Section 7</span></span></label>
+        <label class="radio-option"><input type="radio" name="financing_type" value="Financed" checked> <span class="opt-label">Financed Transaction (third-party lender) <span class="opt-sub">Complete Section 8</span></span></label>
+        <label class="radio-option"><input type="radio" name="financing_type" value="Seller-Carried"> <span class="opt-label">Seller-Carried Transaction <span class="opt-sub">Complete Section 9</span></span></label>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">4</span>Buyer Representation of Funds</div>
+      <div class="radio-group" id="funds_status">
+        <label class="radio-option"><input type="radio" name="funds_status" value="All Funds are Liquid"> <span class="opt-label">All Funds are Liquid</span></label>
+        <label class="radio-option"><input type="radio" name="funds_status" value="Not all Funds are Liquid; all will be Liquid before Closing"> <span class="opt-label">Not all Funds are Liquid; all will be Liquid before Closing <span class="opt-sub">Identify non-liquid source below</span></span></label>
+        <label class="radio-option"><input type="radio" name="funds_status" value="Contingent upon Buyer obtaining Liquid Funds"> <span class="opt-label">Contingent upon Buyer obtaining Liquid Funds <span class="opt-sub">Describe contingency below</span></span></label>
+      </div>
+      <div class="field-row full" style="margin-top:12px">
+        <div class="field"><label>Non-liquid fund source / Contingency description</label><input type="text" id="funds_detail" placeholder="e.g. 401K disbursement, sale of current residence"></div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">5</span>Seller Contributions</div>
+      <div class="field-row">
+        <div class="field"><label>Buyer's Agent Compensation — Amount</label><input type="text" id="contrib_agent_amt" placeholder="e.g. $15,000 or 2.5%"></div>
+        <div class="field"><label>Closing Cost Contribution — Amount</label><input type="text" id="contrib_closing_amt" placeholder="e.g. $5,000 or 1%"></div>
+      </div>
+      <div class="field-row full">
+        <div class="field"><label>Other Seller Contributions</label><input type="text" id="contrib_other" placeholder="Describe any other seller contributions"></div>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button type="button" class="btn btn-secondary" onclick="prevStep()">← Back</button>
+      <button type="button" class="btn btn-primary" onclick="nextStep()">Next: Financing →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: FINANCING -->
+  <div class="step-view" id="step-3">
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">6</span>Appraisal Contingency</div>
+      <div class="radio-group" id="appraisal_contingency">
+        <label class="radio-option"><input type="radio" name="appraisal_contingency" value="Yes" checked> <span class="opt-label">Yes — transaction is contingent on appraisal</span></label>
+        <label class="radio-option"><input type="radio" name="appraisal_contingency" value="No"> <span class="opt-label">No — waiving appraisal contingency</span></label>
+      </div>
+      <div class="field-row" style="margin-top:12px">
+        <div class="field"><label>Appraisal Contingency Deadline (Business Days after Effective Date)</label><input type="number" id="appraisal_days" placeholder="20" min="1"></div>
+        <div class="field"><label>Buyer's Notice Period if Appraisal Fails (Business Days)</label><input type="number" id="appraisal_notice_days" placeholder="2" min="1"></div>
+      </div>
+    </div>
+
+    <div class="form-card" id="card-allcash" style="display:none">
+      <div class="card-heading"><span class="section-num">7</span>All-Cash Verification</div>
+      <div class="radio-group" id="allcash_verify">
+        <label class="radio-option"><input type="radio" name="allcash_verify" value="Attached to this Agreement"> <span class="opt-label">Verification of funds is attached to this Agreement</span></label>
+        <label class="radio-option"><input type="radio" name="allcash_verify" value="Provided within business days after Effective Date"> <span class="opt-label">Buyer will provide Verification within <span class="opt-sub">specify days below</span></span></label>
+        <label class="radio-option"><input type="radio" name="allcash_verify" value="Other"> <span class="opt-label">Other <span class="opt-sub">describe below</span></span></label>
+      </div>
+      <div class="field-row" style="margin-top:12px">
+        <div class="field"><label>Business Days to Provide Verification</label><input type="number" id="allcash_days" placeholder="3" min="1"></div>
+        <div class="field"><label>Seller Disapproval Period (Business Days)</label><input type="number" id="allcash_disapprove_days" placeholder="2" min="1"></div>
+      </div>
+    </div>
+
+    <div class="form-card" id="card-financed">
+      <div class="card-heading"><span class="section-num">8</span>Financed Transaction</div>
+      <div class="field-row full">
+        <div class="field"><label>Loan Program <span class="req">*</span></label>
+          <div class="radio-group" id="loan_program">
+            <label class="radio-option"><input type="radio" name="loan_program" value="Conventional"> <span class="opt-label">Conventional</span></label>
+            <label class="radio-option"><input type="radio" name="loan_program" value="FHA"> <span class="opt-label">FHA</span></label>
+            <label class="radio-option"><input type="radio" name="loan_program" value="Federal VA"> <span class="opt-label">Federal VA</span></label>
+            <label class="radio-option"><input type="radio" name="loan_program" value="Other"> <span class="opt-label">Other <span class="opt-sub">describe below</span></span></label>
+          </div>
+        </div>
+      </div>
+      <div class="field-row full" style="margin-top:8px">
+        <div class="field"><label>Other Loan Program Description</label><input type="text" id="loan_other_desc" placeholder="e.g. USDA Rural Development, Oregon Bond Residential Loan"></div>
+      </div>
+      <div class="field-row full" style="margin-top:8px">
+        <div class="field"><label>Pre-Approval Letter</label>
+          <div class="radio-group" id="preapproval">
+            <label class="radio-option"><input type="radio" name="preapproval" value="Attached to this Agreement"> <span class="opt-label">Pre-approval letter is attached to this Agreement</span></label>
+            <label class="radio-option"><input type="radio" name="preapproval" value="Provided within business days"> <span class="opt-label">Will provide within business days after Effective Date</span></label>
+            <label class="radio-option"><input type="radio" name="preapproval" value="Other"> <span class="opt-label">Other</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="field-row three" style="margin-top:12px">
+        <div class="field"><label>Loan Contingency Deadline (Business Days)</label><input type="number" id="loan_contingency_days" placeholder="20" min="1"></div>
+        <div class="field"><label>Loan App Submission Deadline (Business Days)</label><input type="number" id="loan_app_days" placeholder="3" min="1"></div>
+        <div class="field"><label>Proceed with Loan Estimate Deadline (Business Days)</label><input type="number" id="loan_estimate_days" placeholder="3" min="1"></div>
+      </div>
+    </div>
+
+    <div class="form-card" id="card-seller-carried" style="display:none">
+      <div class="card-heading"><span class="section-num">9</span>Seller-Carried Financing</div>
+      <div class="radio-group" id="seller_carried_method">
+        <label class="radio-option"><input type="radio" name="seller_carried_method" value="OREF 033 – Seller-Carried Transaction Addendum"> <span class="opt-label">Use OREF 033 – Seller-Carried Transaction Addendum and related forms</span></label>
+        <label class="radio-option"><input type="radio" name="seller_carried_method" value="MLO or Legal Counsel"> <span class="opt-label">Secure MLO or legal counsel to negotiate and draft documents</span></label>
+      </div>
+      <div class="field-row full" style="margin-top:12px">
+        <div class="field"><label>Negotiation of Terms Period (Business Days)</label><input type="number" id="seller_carried_days" placeholder="10" min="1"></div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">10</span>Additional Financing Provisions</div>
+      <div class="field-row full">
+        <div class="field"><label>Additional Financing Provisions</label><textarea id="add_financing" placeholder="Describe any additional financing provisions..."></textarea></div>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button type="button" class="btn btn-secondary" onclick="prevStep()">← Back</button>
+      <button type="button" class="btn btn-primary" onclick="nextStep()">Next: Due Diligence →</button>
+    </div>
+  </div>
+
+  <!-- STEP 4: DUE DILIGENCE -->
+  <div class="step-view" id="step-4">
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">11</span>Title Insurance</div>
+      <div class="field-row">
+        <div class="field"><label>Buyer's Review Period for Report (Business Days)</label><input type="number" id="title_review_days" placeholder="5" min="1"></div>
+        <div class="field"><label>Seller's Period to Remove Objections (Business Days)</label><input type="number" id="title_objection_days" placeholder="5" min="1"></div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">12</span>Suitability &amp; Inspections</div>
+      <div class="field-row full">
+        <div class="field"><label>Suitability Contingency Period (Business Days, if applicable)</label><input type="number" id="suitability_days" placeholder="10" min="1"></div>
+      </div>
+      <div class="section-divider">Inspection Election (select one)</div>
+      <div class="radio-group" id="inspection_type">
+        <label class="radio-option"><input type="radio" name="inspection_type" value="(a) Inspection Contingency" checked> <span class="opt-label">(a) Inspection Contingency <span class="opt-sub">Buyer may inspect; may disapprove or negotiate repairs</span></span></label>
+        <label class="radio-option"><input type="radio" name="inspection_type" value="(b) Waiver of Inspection Contingency (informational only)"> <span class="opt-label">(b) Waiver of Inspection Contingency — informational inspections only <span class="opt-sub">Buyer satisfied with condition but may inspect for information</span></span></label>
+        <label class="radio-option"><input type="radio" name="inspection_type" value="(c) Full Waiver of Inspections and Inspection Contingency"> <span class="opt-label">(c) Full Waiver — no inspections, no contingency <span class="opt-sub">Buyer fully satisfied; at Buyer's own risk</span></span></label>
+      </div>
+      <div class="field-row" style="margin-top:12px">
+        <div class="field"><label>Inspection Period (Business Days after Effective Date)</label><input type="number" id="inspection_days" placeholder="10" min="1"></div>
+        <div class="field"><label>Invasive Inspections Permitted (identify)</label><input type="text" id="invasive_inspections" placeholder="e.g. radon testing, mold sampling"></div>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button type="button" class="btn btn-secondary" onclick="prevStep()">← Back</button>
+      <button type="button" class="btn btn-primary" onclick="nextStep()">Next: Property Info →</button>
+    </div>
+  </div>
+
+  <!-- STEP 5: PROPERTY INFO -->
+  <div class="step-view" id="step-5">
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">§13–28</span>Property Disclosures &amp; Features</div>
+
+      <div class="section-divider">§13 Private Well</div>
+      <div class="radio-group" id="has_well">
+        <label class="radio-option"><input type="radio" name="has_well" value="Yes"> <span class="opt-label">Yes — Property includes a private well (attach OREF 082)</span></label>
+        <label class="radio-option"><input type="radio" name="has_well" value="No" checked> <span class="opt-label">No</span></label>
+      </div>
+
+      <div class="section-divider">§14 Septic / Onsite Sewage</div>
+      <div class="radio-group" id="has_septic">
+        <label class="radio-option"><input type="radio" name="has_septic" value="Yes"> <span class="opt-label">Yes — Property includes a septic/onsite sewage system (attach OREF 081)</span></label>
+        <label class="radio-option"><input type="radio" name="has_septic" value="No" checked> <span class="opt-label">No</span></label>
+      </div>
+
+      <div class="section-divider">§15 Lead-Based Paint</div>
+      <div class="radio-group" id="pre_1978">
+        <label class="radio-option"><input type="radio" name="pre_1978" value="Yes"> <span class="opt-label">Yes — Property was constructed before 1978 (Seller to deliver OREF 021)</span></label>
+        <label class="radio-option"><input type="radio" name="pre_1978" value="No" checked> <span class="opt-label">No</span></label>
+      </div>
+
+      <div class="section-divider">§23 HOA / Townhome / Planned Community</div>
+      <div class="radio-group" id="has_hoa">
+        <label class="radio-option"><input type="radio" name="has_hoa" value="Yes"> <span class="opt-label">Yes — attach OREF 024 – Owners Association Addendum</span></label>
+        <label class="radio-option"><input type="radio" name="has_hoa" value="No" checked> <span class="opt-label">No</span></label>
+        <label class="radio-option"><input type="radio" name="has_hoa" value="Unknown"> <span class="opt-label">Unknown</span></label>
+      </div>
+
+      <div class="section-divider">§24 Alarm System</div>
+      <div class="radio-group" id="alarm_type">
+        <label class="radio-option"><input type="radio" name="alarm_type" value="None" checked> <span class="opt-label">None</span></label>
+        <label class="radio-option"><input type="radio" name="alarm_type" value="Owned"> <span class="opt-label">Owned</span></label>
+        <label class="radio-option"><input type="radio" name="alarm_type" value="Leased"> <span class="opt-label">Leased <span class="opt-sub">Specify if Buyer will assume lease below</span></span></label>
+        <label class="radio-option"><input type="radio" name="alarm_type" value="Unknown"> <span class="opt-label">Unknown</span></label>
+      </div>
+      <div class="field-row full" style="margin-top:8px">
+        <div class="field"><label>If Leased — Buyer will assume lease?</label>
+          <select id="alarm_lease">
+            <option value="N/A">N/A</option>
+            <option value="Yes — Buyer will assume lease">Yes — Buyer will assume lease</option>
+            <option value="No — Buyer will NOT assume lease">No — Buyer will NOT assume lease</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section-divider">§26 Wood Stove / Fireplace Insert</div>
+      <div class="radio-group" id="has_woodstove">
+        <label class="radio-option"><input type="radio" name="has_woodstove" value="Yes"> <span class="opt-label">Yes — Seller will provide OREF 046</span></label>
+        <label class="radio-option"><input type="radio" name="has_woodstove" value="No" checked> <span class="opt-label">No</span></label>
+      </div>
+
+      <div class="section-divider">§27 Solar Panel System</div>
+      <div class="radio-group" id="has_solar">
+        <label class="radio-option"><input type="radio" name="has_solar" value="Yes"> <span class="opt-label">Yes — attach OREF 105 – Solar Panel System Addendum</span></label>
+        <label class="radio-option"><input type="radio" name="has_solar" value="No" checked> <span class="opt-label">No</span></label>
+      </div>
+
+      <div class="section-divider">§28 Home Warranty</div>
+      <div class="radio-group" id="has_warranty">
+        <label class="radio-option"><input type="radio" name="has_warranty" value="Yes"> <span class="opt-label">Yes — warranty plan will be purchased</span></label>
+        <label class="radio-option"><input type="radio" name="has_warranty" value="No" checked> <span class="opt-label">No</span></label>
+      </div>
+      <div class="field-row" style="margin-top:8px">
+        <div class="field"><label>Warranty Plan Name/Description</label><input type="text" id="warranty_plan" placeholder="e.g. First American Home Warranty — Premium Plan"></div>
+        <div class="field"><label>Cost &amp; Paid By</label><input type="text" id="warranty_cost" placeholder="e.g. $550, paid by Seller"></div>
+      </div>
+
+      <div class="section-divider">§41 Special Property Tax Assessment</div>
+      <div class="radio-group" id="special_tax">
+        <label class="radio-option"><input type="radio" name="special_tax" value="Is specially assessed"> <span class="opt-label">Property IS specially assessed (farm, forest, etc.)</span></label>
+        <label class="radio-option"><input type="radio" name="special_tax" value="Is NOT specially assessed" checked> <span class="opt-label">Property is NOT specially assessed</span></label>
+      </div>
+
+      <div class="section-divider">§29 Additional Provisions</div>
+      <div class="field-row full">
+        <div class="field"><label>Additional Provisions</label><textarea id="additional_provisions" placeholder="Any additional terms or conditions not covered elsewhere..."></textarea></div>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button type="button" class="btn btn-secondary" onclick="prevStep()">← Back</button>
+      <button type="button" class="btn btn-primary" onclick="nextStep()">Next: Escrow &amp; Closing →</button>
+    </div>
+  </div>
+
+  <!-- STEP 6: ESCROW & CLOSING -->
+  <div class="step-view" id="step-6">
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">30</span>Escrow</div>
+      <div class="field-row full">
+        <div class="field"><label>Escrow Company Name &amp; Location <span class="req">*</span></label><input type="text" id="escrow_company" placeholder="e.g. Oregon Title and Escrow Company, Portland, OR"></div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">31</span>Earnest Money Deposit</div>
+      <div class="field-row">
+        <div class="field"><label>Deposit Deadline (Business Days after Effective Date)</label><input type="number" id="deposit_deadline_days" placeholder="3" min="1"></div>
+        <div class="field"><label>Deposit Delivery Method</label>
+          <select id="deposit_method">
+            <option value="Directly with Escrow">(a) Directly with Escrow</option>
+            <option value="Buyer's Agent Firm client trust account (held until Closing)">(b) Buyer's Agent Firm trust account (held until Closing)</option>
+            <option value="Buyer's Agent Firm trust account, then transferred to Escrow before Closing">(c) Firm trust account, then to Escrow before Closing</option>
+            <option value="Other">(d) Other (describe in Additional Provisions)</option>
+          </select>
+        </div>
+      </div>
+      <div class="section-divider">Additional Deposit (if applicable)</div>
+      <div class="field-row">
+        <div class="field"><label>Additional Deposit Deadline Date</label><input type="date" id="add_deposit_date"></div>
+        <div class="field"><label>Additional Deposit Delivery Method</label>
+          <select id="add_deposit_method">
+            <option value="N/A">N/A — No additional deposit</option>
+            <option value="Directly with Escrow">(a) Directly with Escrow</option>
+            <option value="Buyer's Agent Firm trust account (held until Closing)">(b) Firm trust account (held until Closing)</option>
+            <option value="Firm trust account, then to Escrow before Closing">(c) Firm trust account, then to Escrow before Closing</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">33</span>Closing</div>
+      <div class="field-row">
+        <div class="field"><label>Closing Deadline Date <span class="req">*</span></label><input type="date" id="closing_deadline"></div>
+        <div class="field"><label>Prorations Calculated As Of</label>
+          <select id="prorations">
+            <option value="the Closing Date">The Closing Date</option>
+            <option value="the date Buyer is entitled to possession">The date Buyer is entitled to possession</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">35</span>Possession</div>
+      <div class="radio-group" id="tenants_in_possession">
+        <label class="radio-option"><input type="radio" name="tenants" value="Yes"> <span class="opt-label">Yes — tenants currently in possession</span></label>
+        <label class="radio-option"><input type="radio" name="tenants" value="No" checked> <span class="opt-label">No — Property vacant</span></label>
+      </div>
+      <div class="field-row full" style="margin-top:12px" id="possession-options">
+        <div class="field"><label>Possession Delivery Terms</label>
+          <select id="possession_terms">
+            <option value="By 5:00 p.m. on the date of Closing">By 5:00 p.m. on the date of Closing</option>
+            <option value="Specified days after Closing (attach OREF 054)">Specified days after Closing (attach OREF 054)</option>
+            <option value="Specified date — before or after Closing (attach OREF 053 or 054)">Specific date — before/after Closing (attach OREF 053/054)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row" style="margin-top:8px">
+        <div class="field"><label>Days After Closing (if applicable)</label><input type="number" id="possession_days" placeholder="e.g. 3" min="1"></div>
+        <div class="field"><label>Specific Possession Date (if applicable)</label><input type="date" id="possession_date"></div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">50</span>Offer Deadline</div>
+      <div class="notice warn"><span class="notice-icon">⚠</span> The offer will automatically expire at this date and time if Seller has not transmitted signed acceptance.</div>
+      <div class="field-row">
+        <div class="field"><label>Offer Expiration Date <span class="req">*</span></label><input type="date" id="offer_deadline_date"></div>
+        <div class="field"><label>Offer Expiration Time</label>
+          <select id="offer_deadline_time">
+            <option value="5:00 p.m.">5:00 p.m.</option>
+            <option value="12:00 p.m. (noon)">12:00 p.m. (noon)</option>
+            <option value="9:00 a.m.">9:00 a.m.</option>
+            <option value="8:00 a.m.">8:00 a.m.</option>
+            <option value="6:00 p.m.">6:00 p.m.</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button type="button" class="btn btn-secondary" onclick="prevStep()">← Back</button>
+      <button type="button" class="btn btn-primary" onclick="nextStep()">Next: Addenda →</button>
+    </div>
+  </div>
+
+  <!-- STEP 7: ADDENDA -->
+  <div class="step-view" id="step-7">
+    <div class="form-card">
+      <div class="card-heading"><span class="section-num">+</span>Addenda Checklist</div>
+      <div class="notice info"><span class="notice-icon">ℹ</span> Check all addenda that apply and will be attached to this Agreement.</div>
+      <table class="addenda-table">
+        <thead><tr><th style="width:40px"></th><th style="width:100px">Form</th><th>Description</th></tr></thead>
+        <tbody id="addenda-body">
+          <tr><td><input type="checkbox" class="addendum-check" data-form="OREF 010"></td><td>OREF 010</td><td>Final Agency Acknowledgment Addendum (additional agents)</td></tr>
+          <tr><td><input type="checkbox" class="addendum-check" data-form="OREF 021"></td><td>OREF 021</td><td>Lead-Based Paint Disclosure Addendum (pre-1978 homes)</td></tr>
+          <tr><td><input type="checkbox" class="addendum-check" data-form="OREF 024"></td><td>OREF 024</td><td>Owners Association Addendum (HOA / Townhome / Planned Community)</td></tr>
+          <tr><td><input type="checkbox" class="addendum-check" data-form="OREF 033"></td><td>OREF 033</td><td>Seller-Carried Transaction Addendum</td></tr>
+          <tr><td><input type="checkbox" class="addendum-check" data-form="OREF 046"></td><td>OREF 046</td><td>Wood Stove and Wood Burning Fireplace Insert Addendum</td></tr>
+          <tr><td><input type="checkbox" class="addendum-check" data-form="OREF 048"></td><td>OREF 048</td><td>Seller Contributions Addendum</td></tr>
+          <tr><td><input type="checkbox" class="addendum-check" data-form="OREF 053"></td><td>OREF 053</td><td>Agreement to Occupy Before Closing</td></tr>
+          <tr><td><input type="checkbox" class="addendum-check" data-form="OREF 054"></td><td>OREF 054</td><td>Agreement to Occupy After Closing</td></tr>
+          <tr><td><input type="checkbox" class="addendum-check" data-form="OREF 070"></td><td>OREF 070</td><td>Investment Property Addendum (tenant in possession)</td></tr>
+          <tr><td><input type="checkbox" class="addendum-check" data-form="OREF 081"></td><td>OREF 081</td><td>Septic / Onsite Sewage System Addendum</td></tr>
+          <tr><td><input type="checkbox" class="addendum-check" data-form="OREF 082"></td><td>OREF 082</td><td>Private Well Addendum</td></tr>
+          <tr><td><input type="checkbox" class="addendum-check" data-form="OREF 097"></td><td>OREF 097</td><td>VA/FHA Amendatory Clause and Real Estate Certification</td></tr>
+          <tr><td><input type="checkbox" class="addendum-check" data-form="OREF 098"></td><td>OREF 098</td><td>Advisory to Buyer Regarding Waiving Contingencies</td></tr>
+          <tr><td><input type="checkbox" class="addendum-check" data-form="OREF 105"></td><td>OREF 105</td><td>Solar Panel System Addendum</td></tr>
+          <tr><td><input type="checkbox" class="addendum-check" data-form="OREF 502A/B"></td><td>OREF 502A/B</td><td>Addendum to Real Estate Sale Agreement (general)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="nav-buttons">
+      <button type="button" class="btn btn-secondary" onclick="prevStep()">← Back</button>
+      <button type="button" class="btn btn-primary btn-large" onclick="nextStep()">Generate Review &amp; PDF →</button>
+    </div>
+  </div>
+
+  <!-- STEP 8: REVIEW -->
+  <div class="step-view" id="step-8">
+    <div id="review-content"></div>
+    <div class="nav-buttons">
+      <button type="button" class="btn btn-secondary" onclick="prevStep()">← Edit Form</button>
+      <button type="button" class="btn btn-download btn-large" onclick="downloadPDF()">⬇ Download as PDF</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const STEPS = 9;
+let currentStep = 0;
+
+function getRadio(name) {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? el.value : '';
+}
+
+function val(id) {
+  const el = document.getElementById(id);
+  return el ? el.value.trim() : '';
+}
+
+function fmtMoney(n) {
+  if (!n || isNaN(n)) return '—';
+  return '$' + parseFloat(n).toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+}
+
+function recalcPrice() {
+  const b = parseFloat(val('price_b')) || 0;
+  const c = parseFloat(val('price_c')) || 0;
+  const d = parseFloat(val('price_d')) || 0;
+  const e = parseFloat(val('price_e')) || 0;
+  const a = parseFloat(val('price_a')) || 0;
+  const sum = b + c + d + e;
+  document.getElementById('price-sum').textContent = fmtMoney(sum);
+  const warn = document.getElementById('price-warning');
+  const warnText = document.getElementById('price-warn-text');
+  if (a > 0 && Math.abs(sum - a) > 1) {
+    warn.style.display = 'flex';
+    const diff = sum - a;
+    warnText.textContent = diff > 0
+      ? `B+C+D+E is ${fmtMoney(diff)} more than Purchase Price (Line A).`
+      : `B+C+D+E is ${fmtMoney(-diff)} less than Purchase Price (Line A). Check your figures.`;
+  } else {
+    warn.style.display = 'none';
+  }
+}
+
+function showFinancingCards() {
+  const type = getRadio('financing_type');
+  document.getElementById('card-allcash').style.display = type === 'All-Cash' ? '' : 'none';
+  document.getElementById('card-financed').style.display = type === 'Financed' ? '' : 'none';
+  document.getElementById('card-seller-carried').style.display = type === 'Seller-Carried' ? '' : 'none';
+}
+
+document.querySelectorAll('input[name="financing_type"]').forEach(r => r.addEventListener('change', showFinancingCards));
+
+// Radio option visual highlight
+document.querySelectorAll('.radio-option, .check-option').forEach(opt => {
+  const inp = opt.querySelector('input');
+  if (!inp) return;
+  inp.addEventListener('change', () => {
+    if (inp.type === 'radio') {
+      const name = inp.name;
+      document.querySelectorAll(`input[name="${name}"]`).forEach(r => {
+        r.closest('.radio-option') && r.closest('.radio-option').classList.remove('selected');
+      });
+    }
+    if (inp.checked) opt.classList.add('selected');
+    else opt.classList.remove('selected');
+  });
+  if (inp.checked) opt.classList.add('selected');
+});
+
+function nextStep() {
+  if (currentStep === 7) buildReview();
+  goToStep(currentStep + 1);
+}
+
+function prevStep() {
+  goToStep(currentStep - 1);
+}
+
+function goToStep(n) {
+  if (n < 0 || n >= STEPS) return;
+  if (n === 8) buildReview();
+  document.querySelectorAll('.step-view').forEach(v => v.classList.remove('active'));
+  document.getElementById('step-' + n).classList.add('active');
+  document.querySelectorAll('.step-pill').forEach(p => {
+    const s = parseInt(p.dataset.step);
+    p.classList.remove('active','done');
+    if (s === n) p.classList.add('active');
+    else if (s < n) p.classList.add('done');
+  });
+  const pct = Math.round(((n) / (STEPS-1)) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = `Step ${n+1} of ${STEPS}`;
+  currentStep = n;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+document.querySelectorAll('.step-pill').forEach(p => {
+  p.addEventListener('click', () => goToStep(parseInt(p.dataset.step)));
+});
+
+function rv(label, value) {
+  const isEmpty = !value || value === '—' || value === 'N/A';
+  return `<div class="rv-label">${label}</div><div class="rv-value ${isEmpty?'empty':''}">${isEmpty ? '(not provided)' : value}</div>`;
+}
+
+function buildReview() {
+  const attAddenda = Array.from(document.querySelectorAll('.addendum-check:checked')).map(c => c.dataset.form);
+  const financingType = getRadio('financing_type') || 'Financed';
+  const a = parseFloat(val('price_a'))||0;
+  const b = parseFloat(val('price_b'))||0;
+  const c = parseFloat(val('price_c'))||0;
+  const d = parseFloat(val('price_d'))||0;
+  const e = parseFloat(val('price_e'))||0;
+
+  let html = '';
+
+  // Big price block
+  html += `<div class="big-price-summary">
+    <div class="bps-title">Purchase Price Summary — OREF 001</div>
+    <div class="bps-rows">
+      <div class="bps-key">A · Total Purchase Price</div><div class="bps-val">${fmtMoney(a)}</div>
+      <div class="bps-key">B · Earnest Money Deposit</div><div class="bps-val">${fmtMoney(b)}</div>
+      <div class="bps-key">C · Additional Deposit</div><div class="bps-val">${fmtMoney(c)}</div>
+      <div class="bps-key">D · Down Payment Balance</div><div class="bps-val">${fmtMoney(d)}</div>
+      <div class="bps-key">E · Financed Balance at Closing</div><div class="bps-val">${fmtMoney(e)}</div>
+      <div class="bps-total-key bps-total-row">Offer Deadline</div>
+      <div class="bps-total-val bps-total-row">${val('offer_deadline_date')||'—'} · ${val('offer_deadline_time')||'5:00 p.m.'}</div>
+    </div>
+  </div>`;
+
+  // Agency
+  html += `<div class="form-card review-section"><div class="review-heading">Final Agency Acknowledgment</div><div class="review-grid">
+    ${rv("Agent 1 Name", val('ba1_name'))}
+    ${rv("License #", val('ba1_license'))}
+    ${rv("Agency", getRadio('ba1_agency'))}
+    ${rv("Firm", val('ba1_firm'))}
+    ${rv("Firm License #", val('ba1_firm_lic'))}
+    ${rv("Office Address", val('ba1_address'))}
+    ${rv("Phone 1", val('ba1_phone1'))}
+    ${rv("Email", val('ba1_email'))}
+    ${val('ba2_name') ? rv("Agent 2 Name", val('ba2_name')) : ''}
+    ${rv("Seller's Agent", val('sa1_name'))}
+    ${rv("Seller's Firm", val('sa1_firm'))}
+  </div></div>`;
+
+  // Parties & Property
+  html += `<div class="form-card review-section"><div class="review-heading">§1 Parties &amp; Property</div><div class="review-grid">
+    ${rv("Buyer(s)", val('buyer_names'))}
+    ${rv("Seller(s)", val('seller_names'))}
+    ${rv("Property Address", val('prop_address'))}
+    ${rv("County", val('prop_county'))}
+    ${rv("Tax ID", val('prop_tax_id'))}
+    ${rv("Other Identifying Info", val('prop_other'))}
+    ${rv("Excluded Items", val('items_excluded'))}
+    ${rv("Mounting Brackets", val('brackets'))}
+    ${rv("Bathroom Mirrors", val('mirrors'))}
+    ${rv("Personal Property Included", val('personal_property'))}
+  </div></div>`;
+
+  // Price & Financing
+  html += `<div class="form-card review-section"><div class="review-heading">§§1,3–5 Price, Financing &amp; Contributions</div><div class="review-grid">
+    ${rv("Financing Type", financingType)}
+    ${rv("Funds Status", getRadio('funds_status'))}
+    ${val('funds_detail') ? rv("Fund Detail", val('funds_detail')) : ''}
+    ${rv("Agent Compensation (Seller Pays)", val('contrib_agent_amt'))}
+    ${rv("Closing Cost Contribution", val('contrib_closing_amt'))}
+    ${rv("Other Contributions", val('contrib_other'))}
+  </div></div>`;
+
+  // Financing details
+  html += `<div class="form-card review-section"><div class="review-heading">§§6–9 Financing Details</div><div class="review-grid">
+    ${rv("Appraisal Contingency", getRadio('appraisal_contingency'))}
+    ${rv("Appraisal Deadline (Bus. Days)", val('appraisal_days')||'20')}
+    ${rv("Appraisal Notice Period", val('appraisal_notice_days')||'2')}
+    ${financingType === 'Financed' ? rv("Loan Program", getRadio('loan_program')) : ''}
+    ${financingType === 'Financed' && val('loan_other_desc') ? rv("Loan Program Detail", val('loan_other_desc')) : ''}
+    ${financingType === 'Financed' ? rv("Pre-Approval Letter", getRadio('preapproval')) : ''}
+    ${financingType === 'Financed' ? rv("Loan Contingency (Bus. Days)", val('loan_contingency_days')||'20') : ''}
+    ${financingType === 'Financed' ? rv("Loan App Deadline (Bus. Days)", val('loan_app_days')||'3') : ''}
+    ${financingType === 'All-Cash' ? rv("Cash Verification", getRadio('allcash_verify')) : ''}
+    ${financingType === 'All-Cash' ? rv("Verification Deadline (Bus. Days)", val('allcash_days')||'3') : ''}
+    ${financingType === 'Seller-Carried' ? rv("S/C Method", getRadio('seller_carried_method')) : ''}
+    ${financingType === 'Seller-Carried' ? rv("Negotiation Period (Bus. Days)", val('seller_carried_days')||'10') : ''}
+    ${val('add_financing') ? rv("Additional Provisions", val('add_financing')) : ''}
+  </div></div>`;
+
+  // Due Diligence
+  html += `<div class="form-card review-section"><div class="review-heading">§§11–12 Title &amp; Inspections</div><div class="review-grid">
+    ${rv("Title Report Review (Bus. Days)", val('title_review_days')||'5')}
+    ${rv("Seller Objection Period (Bus. Days)", val('title_objection_days')||'5')}
+    ${rv("Suitability Period (Bus. Days)", val('suitability_days')||'10')}
+    ${rv("Inspection Election", getRadio('inspection_type'))}
+    ${rv("Inspection Period (Bus. Days)", val('inspection_days')||'10')}
+    ${val('invasive_inspections') ? rv("Invasive Inspections", val('invasive_inspections')) : ''}
+  </div></div>`;
+
+  // Property Info
+  html += `<div class="form-card review-section"><div class="review-heading">§§13–29 Property Disclosures &amp; Features</div><div class="review-grid">
+    ${rv("Private Well (§13)", getRadio('has_well'))}
+    ${rv("Septic System (§14)", getRadio('has_septic'))}
+    ${rv("Pre-1978 / Lead Paint (§15)", getRadio('pre_1978'))}
+    ${rv("HOA / Planned Community (§23)", getRadio('has_hoa'))}
+    ${rv("Alarm System (§24)", getRadio('alarm_type'))}
+    ${getRadio('alarm_type')==='Leased' ? rv("Lease Assumption", val('alarm_lease')) : ''}
+    ${rv("Wood Stove (§26)", getRadio('has_woodstove'))}
+    ${rv("Solar Panels (§27)", getRadio('has_solar'))}
+    ${rv("Home Warranty (§28)", getRadio('has_warranty'))}
+    ${val('warranty_plan') ? rv("Warranty Plan", val('warranty_plan')) : ''}
+    ${val('warranty_cost') ? rv("Warranty Cost/Paid By", val('warranty_cost')) : ''}
+    ${rv("Special Tax Assessment (§41)", getRadio('special_tax'))}
+    ${val('additional_provisions') ? rv("Additional Provisions (§29)", val('additional_provisions')) : ''}
+  </div></div>`;
+
+  // Escrow & Closing
+  html += `<div class="form-card review-section"><div class="review-heading">§§30–38 Escrow, Earnest Money &amp; Closing</div><div class="review-grid">
+    ${rv("Escrow Company", val('escrow_company'))}
+    ${rv("Deposit Deadline (Bus. Days)", val('deposit_deadline_days')||'3')}
+    ${rv("Deposit Delivery", val('deposit_method'))}
+    ${val('add_deposit_date') ? rv("Add'l Deposit Deadline", val('add_deposit_date')) : ''}
+    ${rv("Closing Deadline", val('closing_deadline'))}
+    ${rv("Prorations As Of", val('prorations'))}
+    ${rv("Tenants in Possession", getRadio('tenants'))}
+    ${rv("Possession Delivery", val('possession_terms'))}
+    ${val('possession_days') ? rv("Days After Closing", val('possession_days')) : ''}
+    ${val('possession_date') ? rv("Specific Possession Date", val('possession_date')) : ''}
+  </div></div>`;
+
+  // Addenda
+  if (attAddenda.length > 0) {
+    html += `<div class="form-card review-section"><div class="review-heading">Addenda Attached</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;padding:4px 0">
+        ${attAddenda.map(a => `<span class="rv-badge">${a}</span>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  // Offer Deadline
+  html += `<div class="form-card review-section"><div class="review-heading">§50 Offer to Purchase</div><div class="review-grid">
+    ${rv("Offer Expires", `${val('offer_deadline_date')||'—'} at ${val('offer_deadline_time')||'5:00 p.m.'}`)}
+  </div>
+  <div class="notice warn" style="margin-top:16px"><span class="notice-icon">⚠</span> Buyer signature lines, Seller signature lines, and page-by-page initials must be completed on the official OREF 001 form before submission. This document is a preparation aid only.</div>
+  </div>`;
+
+  document.getElementById('review-content').innerHTML = html;
+}
+
+function downloadPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'letter' });
+
+  const pageW = 612, pageH = 792;
+  const margin = 54, innerW = pageW - margin * 2;
+  let y = 0;
+
+  const accent = [29, 78, 58];
+  const textDark = [26, 25, 22];
+  const textMuted = [107, 103, 96];
+  const lightBg = [232, 242, 238];
+  const borderGray = [212, 207, 196];
+
+  function checkPage(neededH) {
+    if (y + neededH > pageH - 54) {
+      doc.addPage();
+      y = margin;
+    }
+  }
+
+  function drawHeader() {
+    doc.setFillColor(...accent);
+    doc.rect(0, 0, pageW, 52, 'F');
+    doc.setFontSize(15);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(255,255,255);
+    doc.text('OREF 001 — Oregon Residential Real Estate Sale Agreement', margin, 24);
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(180, 220, 200);
+    doc.text('Buyer\'s Offer Preparation Summary · January 2026 Edition · Prepared by Buyer\'s Agent', margin, 40);
+    y = 70;
+  }
+
+  function sectionHead(title, sectionNum) {
+    checkPage(36);
+    doc.setFillColor(...lightBg);
+    doc.rect(margin, y, innerW, 22, 'F');
+    doc.setDrawColor(...accent);
+    doc.setLineWidth(0.5);
+    doc.rect(margin, y, innerW, 22, 'S');
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...accent);
+    doc.text(sectionNum ? `${sectionNum}  ·  ${title.toUpperCase()}` : title.toUpperCase(), margin + 8, y + 14);
+    y += 28;
+  }
+
+  function row(label, value, full) {
+    const lineH = 18;
+    const labelW = full ? 0 : 160;
+    const valX = full ? margin : margin + labelW + 6;
+    const valW = full ? innerW : innerW - labelW - 6;
+    const lines = doc.splitTextToSize(value || '(not provided)', valW - 4);
+    const rowH = Math.max(lineH, lines.length * 13 + 6);
+    checkPage(rowH + 2);
+    doc.setFillColor(255,255,255);
+    doc.rect(margin, y, innerW, rowH, 'F');
+    doc.setDrawColor(...borderGray);
+    doc.setLineWidth(0.3);
+    doc.rect(margin, y, innerW, rowH, 'S');
+    if (!full) {
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(...textMuted);
+      const lblLines = doc.splitTextToSize(label, labelW - 4);
+      doc.text(lblLines, margin + 4, y + 12);
+      doc.setDrawColor(...borderGray);
+      doc.line(margin + labelW, y, margin + labelW, y + rowH);
+    }
+    doc.setFontSize(9);
+    doc.setFont('helvetica', value ? 'normal' : 'italic');
+    const tc = value ? textDark : textMuted;
+    doc.setTextColor(tc[0], tc[1], tc[2]);
+    doc.text(lines, valX + 4, y + 12);
+    y += rowH + 2;
+  }
+
+  function priceSummary() {
+    checkPage(150);
+    doc.setFillColor(26, 61, 46);
+    doc.rect(margin, y, innerW, 140, 'F');
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(158, 207, 187);
+    doc.text('PURCHASE PRICE SUMMARY', margin + 12, y + 16);
+    const a = parseFloat(val('price_a'))||0;
+    const b = parseFloat(val('price_b'))||0;
+    const c = parseFloat(val('price_c'))||0;
+    const d = parseFloat(val('price_d'))||0;
+    const e = parseFloat(val('price_e'))||0;
+    const items = [
+      ['A · Total Purchase Price', fmtMoney(a)],
+      ['B · Earnest Money Deposit', fmtMoney(b)],
+      ['C · Additional Deposit', fmtMoney(c)],
+      ['D · Down Payment Balance', fmtMoney(d)],
+      ['E · Financed Balance at Closing', fmtMoney(e)],
+    ];
+    let iy = y + 30;
+    items.forEach(([k, v]) => {
+      doc.setFontSize(10);
+      doc.setTextColor(196, 221, 213);
+      doc.setFont('helvetica', 'normal');
+      doc.text(k, margin + 12, iy);
+      doc.setTextColor(255,255,255);
+      doc.setFont('courier', 'normal');
+      doc.text(v, pageW - margin - 12, iy, {align:'right'});
+      iy += 16;
+    });
+    doc.setDrawColor(255,255,255,0.3);
+    doc.setLineWidth(0.5);
+    doc.line(margin + 12, iy - 4, pageW - margin - 12, iy - 4);
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(255,255,255);
+    doc.text('Offer Deadline', margin + 12, iy + 10);
+    doc.setFont('courier', 'bold');
+    doc.setTextColor(93, 203, 165);
+    const offerStr = `${val('offer_deadline_date')||'—'} at ${val('offer_deadline_time')||'5:00 p.m.'}`;
+    doc.text(offerStr, pageW - margin - 12, iy + 10, {align:'right'});
+    y += 150;
+  }
+
+  // Build PDF
+  drawHeader();
+  priceSummary();
+  y += 12;
+
+  sectionHead('Final Agency Acknowledgment', 'Agency');
+  row('Buyer\'s Agent 1', val('ba1_name'));
+  row('License #', val('ba1_license'));
+  row('Agency Relationship', getRadio('ba1_agency'));
+  row('Real Estate Firm', val('ba1_firm'));
+  row('Firm License #', val('ba1_firm_lic'));
+  row('Office Address', val('ba1_address'));
+  row('Phone / Email', `${val('ba1_phone1')} | ${val('ba1_email')}`);
+  if (val('ba2_name')) row('Buyer\'s Agent 2', val('ba2_name'));
+  row('Seller\'s Agent', val('sa1_name'));
+  row('Seller\'s Firm', val('sa1_firm'));
+  y += 8;
+
+  sectionHead('Parties & Property Description', '§1');
+  row('Buyer(s)', val('buyer_names'));
+  row('Seller(s)', val('seller_names'));
+  row('Property Address', val('prop_address'));
+  row('County / Tax ID', `${val('prop_county')} | Tax ID: ${val('prop_tax_id')||'—'}`);
+  if (val('prop_other')) row('Other ID Info', val('prop_other'));
+  if (val('items_excluded')) row('Excluded Items', val('items_excluded'));
+  row('Mounting Brackets', val('brackets'));
+  row('Bathroom Mirrors', val('mirrors'));
+  if (val('personal_property')) row('Personal Property', val('personal_property'));
+  y += 8;
+
+  sectionHead('Price, Financing Type & Seller Contributions', '§§1,3–5');
+  row('Financing Type', getRadio('financing_type'));
+  row('Buyer Funds Status', getRadio('funds_status'));
+  if (val('funds_detail')) row('Fund Source / Detail', val('funds_detail'));
+  row('Agent Compensation (Seller)', val('contrib_agent_amt')||'—');
+  row('Closing Cost Contribution', val('contrib_closing_amt')||'—');
+  if (val('contrib_other')) row('Other Contributions', val('contrib_other'));
+  y += 8;
+
+  sectionHead('Financing Details & Contingencies', '§§6–9');
+  row('Appraisal Contingency', getRadio('appraisal_contingency'));
+  row('Appraisal Deadline', `${val('appraisal_days')||'20'} Business Days after Effective Date`);
+  row('Appraisal Notice Period', `${val('appraisal_notice_days')||'2'} Business Days`);
+  const ftype = getRadio('financing_type');
+  if (ftype === 'Financed') {
+    row('Loan Program', getRadio('loan_program'));
+    if (val('loan_other_desc')) row('Loan Program Detail', val('loan_other_desc'));
+    row('Pre-Approval Letter', getRadio('preapproval'));
+    row('Loan Contingency Deadline', `${val('loan_contingency_days')||'20'} Business Days after Effective Date`);
+    row('Loan App Submission', `${val('loan_app_days')||'3'} Business Days after Effective Date`);
+    row('Loan Estimate Deadline', `${val('loan_estimate_days')||'3'} Business Days after receipt`);
+  }
+  if (ftype === 'All-Cash') {
+    row('Cash Verification', getRadio('allcash_verify'));
+    row('Verification Deadline', `${val('allcash_days')||'3'} Business Days`);
+    row('Seller Disapproval Period', `${val('allcash_disapprove_days')||'2'} Business Days`);
+  }
+  if (ftype === 'Seller-Carried') {
+    row('S/C Method', getRadio('seller_carried_method'));
+    row('Negotiation of Terms Period', `${val('seller_carried_days')||'10'} Business Days`);
+  }
+  if (val('add_financing')) row('Add\'l Financing Provisions', val('add_financing'));
+  y += 8;
+
+  sectionHead('Title Insurance & Inspections', '§§11–12');
+  row('Title Report Review', `${val('title_review_days')||'5'} Business Days after Delivery`);
+  row('Seller Objection Period', `${val('title_objection_days')||'5'} Business Days`);
+  if (val('suitability_days')) row('Suitability Period', `${val('suitability_days')} Business Days`);
+  row('Inspection Election', getRadio('inspection_type'));
+  row('Inspection Period', `${val('inspection_days')||'10'} Business Days after Effective Date`);
+  if (val('invasive_inspections')) row('Invasive Inspections', val('invasive_inspections'));
+  y += 8;
+
+  sectionHead('Property Disclosures & Features', '§§13–29,41');
+  row('Private Well (§13)', getRadio('has_well'));
+  row('Septic System (§14)', getRadio('has_septic'));
+  row('Pre-1978 / Lead Paint (§15)', getRadio('pre_1978'));
+  row('HOA / Planned Community (§23)', getRadio('has_hoa'));
+  row('Alarm System (§24)', getRadio('alarm_type'));
+  if (getRadio('alarm_type')==='Leased') row('Alarm Lease Assumption', val('alarm_lease'));
+  row('Wood Stove (§26)', getRadio('has_woodstove'));
+  row('Solar Panels (§27)', getRadio('has_solar'));
+  row('Home Warranty (§28)', getRadio('has_warranty'));
+  if (val('warranty_plan')) row('Warranty Plan / Cost', `${val('warranty_plan')} | ${val('warranty_cost')}`);
+  row('Special Tax Assessment (§41)', getRadio('special_tax'));
+  if (val('additional_provisions')) row('Additional Provisions (§29)', val('additional_provisions'));
+  y += 8;
+
+  sectionHead('Escrow, Earnest Money & Closing', '§§30–38');
+  row('Escrow Company', val('escrow_company'));
+  row('Deposit Deadline', `${val('deposit_deadline_days')||'3'} Business Days after Effective Date`);
+  row('Deposit Delivery Method', val('deposit_method'));
+  if (val('add_deposit_date')) row('Add\'l Deposit Deadline', val('add_deposit_date'));
+  row('Closing Deadline', val('closing_deadline'));
+  row('Prorations As Of', val('prorations'));
+  row('Tenants in Possession', getRadio('tenants'));
+  row('Possession Delivery', val('possession_terms'));
+  if (val('possession_days')) row('Days After Closing', val('possession_days'));
+  if (val('possession_date')) row('Specific Possession Date', val('possession_date'));
+  y += 8;
+
+  // Addenda
+  const attAddenda = Array.from(document.querySelectorAll('.addendum-check:checked')).map(c => c.dataset.form);
+  if (attAddenda.length > 0) {
+    sectionHead('Addenda Attached', 'Addenda');
+    row('Attached Forms', attAddenda.join('  ·  '), true);
+    y += 8;
+  }
+
+  sectionHead('Offer to Purchase', '§50');
+  row('Offer Expiration', `${val('offer_deadline_date')||'—'} at ${val('offer_deadline_time')||'5:00 p.m.'}`);
+  y += 16;
+
+  // Disclaimer box
+  checkPage(70);
+  doc.setFillColor(253, 247, 232);
+  doc.setDrawColor(201, 148, 26);
+  doc.setLineWidth(0.8);
+  doc.rect(margin, y, innerW, 56, 'FD');
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(122, 92, 16);
+  doc.text('IMPORTANT NOTICE', margin + 10, y + 14);
+  doc.setFont('helvetica', 'normal');
+  const disclaimer = 'This document is a preparation aid only. Buyer signature lines, Seller signature lines, and page-by-page initials must be completed on the official licensed OREF 001 form before submission. This summary does not constitute a legally binding agreement.';
+  const dLines = doc.splitTextToSize(disclaimer, innerW - 20);
+  doc.text(dLines, margin + 10, y + 26);
+  y += 66;
+
+  // Page numbers
+  const pageCount = doc.getNumberOfPages();
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(...textMuted);
+    doc.text(`OREF 001 Buyer's Agent Summary · Page ${i} of ${pageCount} · ${new Date().toLocaleDateString('en-US', {year:'numeric',month:'long',day:'numeric'})}`, pageW / 2, pageH - 24, {align:'center'});
+  }
+
+  const propAddr = val('prop_address') || 'property';
+  const safeAddr = propAddr.replace(/[^a-z0-9\s]/gi,'').replace(/\s+/g,'-').substring(0,40);
+  doc.save(`OREF001-${safeAddr}.pdf`);
+}
+
+// Init
+showFinancingCards();
+</script>
+</body>
+</html>
